@@ -79,11 +79,12 @@ body.chat main{flex:1;min-height:0;height:auto;width:100%}
 html:root[data-skin="haor"]{--bg:#efe6ff;--ink:#2a1150;--mute:#6d5a94;--card:#fbf8ff;--line:#d5c2f5;--accent:#4b1d95;--on:#ffffff;--mine:#6d32c9;--mineink:#ffffff;--shade:#4b1d95;--press:#2e0f63;--stripe:rgba(75,29,149,.04);color-scheme:light}
 html:root[data-skin="pata"]{--bg:#eef8ee;--ink:#123524;--mute:#55735f;--card:#ffffff;--line:#c5e3cb;--accent:#1f7a4d;--on:#ffffff;--mine:#c9f2b0;--mineink:#123524;--shade:#8cc474;--press:#12502f;--stripe:rgba(31,122,77,.05);color-scheme:light}
 html:root[data-skin="golap"]{--bg:#fff0f5;--ink:#4a1530;--mute:#96657d;--card:#ffffff;--line:#f6c9da;--accent:#d6336c;--on:#ffffff;--mine:#ffd1e1;--mineink:#4a1530;--shade:#eea0bc;--press:#9c1f4a;--stripe:rgba(214,51,108,.05);color-scheme:light}
-html:root[data-skin="neon"]{--bg:#09090f;--ink:#f4f4ff;--mute:#a3a3c2;--card:#171725;--line:#33334d;--accent:#22e6c5;--on:#04211c;--mine:#22e6c5;--mineink:#04211c;--shade:#108773;--press:#108773;--stripe:rgba(34,230,197,.05);color-scheme:dark}
+html:root[data-skin="neon"]{--bg:#09090f;--ink:#f4f4ff;--mute:#a3a3c2;--card:#171725;--line:#33334d;--accent:#22e6c5;--on:#04211c;--mine:#c4f8ef;--mineink:#04211c;--shade:#6fd6c6;--press:#108773;--stripe:rgba(34,230,197,.05);color-scheme:dark}
 body,body button,body input,body textarea,body select{font-family:'Baloo Da 2',system-ui,sans-serif}
 h1,h2,.brand,.head strong{font-family:'Galada','Baloo Da 2',cursive;font-weight:400;letter-spacing:.01em}
 #lang{align-items:center}
 #lang select{margin-right:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.85rem}
+.ed{display:block;font-size:.75rem;opacity:.65;font-style:italic}
 </style>
 </head>
 <body>
@@ -122,19 +123,23 @@ const bad=t=>/(https?:|www\.|\.(com|net|org|bd|me)\b)/i.test(t)||/([0-9০-৯][
 const valid=m=>m&&typeof m.id==='string'&&typeof m.from==='string'&&typeof m.n==='string'&&typeof m.t==='string'&&m.n.length<=20&&m.t.length<=300&&!bad(m.n+' '+m.t)&&(!m.re||(typeof m.re.n==='string'&&typeof m.re.t==='string'&&m.re.n.length<=20&&m.re.t.length<=80&&!bad(m.re.n+' '+m.re.t)));
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function add(list){list.forEach(m=>{if(valid(m)&&!msgs.some(x=>x.id===m.id))msgs.push(m)});msgs.sort((x,y)=>x.at-y.at);msgs=msgs.slice(-20);draw()}
-let asking=null,replying=null;
-function showReply(){const b=document.getElementById('rbar');if(!b)return;b.innerHTML='';b.hidden=!replying;if(!replying)return;
+let asking=null,replying=null,editing=null;
+function applyEdit(p){if(!p||typeof p.t!=='string'||p.t.length>300||bad(p.t))return;const m=msgs.find(x=>x.id===p.id&&x.from===p.from);if(m){m.t=p.t;m.ed=true;draw()}}
+async function sendEdit(ch,t,text,status){const p={id:editing,from:me,t};const r=await ch.send({type:'broadcast',event:'edit',payload:p});
+ if(r==='ok'){applyEdit(p);editing=null;text.value='';status.textContent='';showReply()}else status.textContent='পাঠানো যায়নি।'}
+function showReply(){const b=document.getElementById('rbar');if(!b)return;b.innerHTML='';b.hidden=!replying&&!editing;if(editing){const c=el('button','✕','rep');c.onclick=()=>{editing=null;document.querySelector('.row textarea').value='';showReply()};b.append(el('b','মেসেজ এডিট করছো'),c);return}if(!replying)return;
  const x=el('button','✕','rep');x.onclick=()=>{replying=null;showReply()};b.append(el('span',replying.n+': '+replying.t),x)}
 function draw(){const list=document.getElementById('list');if(!list)return;const top=list.scrollTop,end=list.scrollHeight-top-list.clientHeight<60;list.innerHTML='';
  const shown=msgs.filter(m=>!blocked.has(m.from));
  if(!shown.length)list.append(el('p','এখনো কোনো মেসেজ নেই।'));
- shown.forEach(m=>{const box=el('div','',m.from===me?'msg mine':'msg');box.append(el('b',m.n));if(m.re)box.append(el('div',m.re.n+': '+m.re.t,'quote'));box.append(el('div',m.t));
-  const a=el('button','↩ রিপ্লাই','rep');a.onclick=()=>{replying={n:m.n,t:m.t.slice(0,80)};showReply();document.querySelector('.row textarea').focus()};box.append(a);
+ shown.forEach(m=>{const box=el('div','',m.from===me?'msg mine':'msg');box.append(el('b',m.n));if(m.re)box.append(el('div',m.re.n+': '+m.re.t,'quote'));box.append(el('div',m.t));if(m.ed)box.append(el('small','(এডিট করা হয়েছে)','ed'));
+  const a=el('button','↩ রিপ্লাই','rep');a.onclick=()=>{if(editing){editing=null;document.querySelector('.row textarea').value=''}replying={n:m.n,t:m.t.slice(0,80)};showReply();document.querySelector('.row textarea').focus()};box.append(a);
+   if(m.from===me){const c=el('button','✎ এডিট','rep');c.onclick=()=>{editing=m.id;replying=null;const i=document.querySelector('.row textarea');i.value=m.t;showReply();i.focus()};box.append(c)}
   if(m.from!==me){const r=el('button','ব্লক করো','rep');r.onclick=()=>{asking=asking===m.id?null:m.id;draw()};box.append(r);
    if(asking===m.id){const y=el('button','Sure','sure');y.onclick=()=>{blocked.add(m.from);asking=null;draw();if(onBlock)onBlock()};box.append(y)}}
   list.append(box)});list.scrollTop=end?list.scrollHeight:top}
 function leave(){stopSolo();clearTimeout(timer);if(room){sb.removeChannel(room);room=null}msgs=[];document.body.classList.remove('chat');result()}
-function openGroup(key,name){msgs=[];replying=null;document.body.classList.add('chat');app.innerHTML='';
+function openGroup(key,name){msgs=[];replying=null;editing=null;document.body.classList.add('chat');app.innerHTML='';
  const head=el('div','','head');app.append(head,el('p','ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।'));
  const count=el('p','যুক্ত হচ্ছে…'),list=el('div'),nick=el('input'),text=el('textarea'),status=el('p'),send=el('button','পাঠাও','btn'),back=el('button','চ্যাট ছাড়ো','opt');
  list.id='list';nick.placeholder='ছদ্মনাম';nick.maxLength=20;text.placeholder='মেসেজ লেখো';text.maxLength=300;send.disabled=true;back.onclick=leave;
@@ -142,6 +147,7 @@ function openGroup(key,name){msgs=[];replying=null;document.body.classList.add('
  const title=el('div');title.append(el('strong',name+' গ্রুপ'),count);head.append(back,title);nick.value=myName;app.append(list,rbar,row,status);draw();
  const ch=sb.channel('jela-'+key,{config:{presence:{key:me}}});room=ch;
  ch.on('broadcast',{event:'msg'},({payload})=>add([payload]))
+ .on('broadcast',{event:'edit'},({payload})=>applyEdit(payload))
  .on('broadcast',{event:'hello'},({payload})=>{if(!msgs.length)return;clearTimeout(timer);timer=setTimeout(()=>ch.send({type:'broadcast',event:'history',payload:{to:payload.id,msgs}}),Math.random()*800)})
  .on('broadcast',{event:'history'},({payload})=>{clearTimeout(timer);if(payload.to===me&&Array.isArray(payload.msgs))add(payload.msgs.slice(-20))})
  .on('presence',{event:'sync'},()=>{count.textContent='এখন অনলাইনে: '+Object.keys(ch.presenceState()).length})
@@ -150,6 +156,7 @@ function openGroup(key,name){msgs=[];replying=null;document.body.classList.add('
  send.onclick=async()=>{const n=nick.value.trim(),t=text.value.trim();
   if(!n||!t){status.textContent='ছদ্মনাম আর মেসেজ দুটোই লেখো।';return}
   if(bad(n+' '+t)){status.textContent='ফোন নম্বর বা লিংক পাঠানো যাবে না।';return}
+  if(editing){await sendEdit(ch,t,text,status);return}
   const m={id:rid(),from:me,n,t,at:Date.now()};if(replying)m.re=replying;send.disabled=true;
   const r=await ch.send({type:'broadcast',event:'msg',payload:m});send.disabled=false;
   if(r==='ok'){add([m]);text.value='';replying=null;showReply();status.textContent=''}else status.textContent='পাঠানো যায়নি, আবার চেষ্টা করো।'}}
@@ -157,7 +164,7 @@ let myName='',agreed=false;
 let solo=0,lobby=null,onBlock=null,wait=null;
 function stopSolo(){solo++;onBlock=null;clearTimeout(wait);if(lobby){sb.removeChannel(lobby);lobby=null}}
 async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);room=null}
- const run=solo;msgs=[];replying=null;asking=null;app.innerHTML='';document.body.classList.add('chat');
+ const run=solo;msgs=[];replying=null;editing=null;asking=null;app.innerHTML='';document.body.classList.add('chat');
  const head=el('div','','head'),back=el('button','‹','back'),title=el('div'),info=el('p','কাউকে খোঁজা হচ্ছে…'),next=el('button','পরের জন','next');
  const list=el('div'),rbar=el('div','','rbar'),nick=el('input'),text=el('textarea'),row=el('div','','row'),send=el('button','পাঠাও','btn'),status=el('p');
  list.id='list';rbar.id='rbar';rbar.hidden=true;nick.placeholder='ছদ্মনাম';nick.maxLength=20;text.placeholder='মেসেজ লেখো';text.maxLength=300;send.disabled=true;
@@ -181,11 +188,13 @@ async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);roo
   const pm=sb.channel('pm-'+hex,{config:{presence:{key:me}}});room=pm;let seen=false;
   wait=setTimeout(()=>{if(!seen&&run===solo)openSolo(key,name)},8000);
   pm.on('broadcast',{event:'msg'},({payload})=>{if(payload&&payload.from===other)add([payload])})
+   .on('broadcast',{event:'edit'},({payload})=>{if(payload&&payload.from===other)applyEdit(payload)})
    .on('presence',{event:'sync'},()=>{const here=!!pm.presenceState()[other];if(here){seen=true;info.textContent='একজনকে পাওয়া গেছে'}else if(seen)info.textContent='অন্যজন চলে গেছে';send.disabled=!here})
    .subscribe(async st=>{if(st==='SUBSCRIBED')await pm.track({})});
   send.onclick=async()=>{const n=nick.value.trim(),t=text.value.trim();
    if(!n||!t){status.textContent='ছদ্মনাম আর মেসেজ দুটোই লেখো।';return}
    if(bad(n+' '+t)){status.textContent='ফোন নম্বর বা লিংক পাঠানো যাবে না।';return}
+   if(editing){await sendEdit(pm,t,text,status);return}
    const m={id:rid(),from:me,n,t,at:Date.now()};if(replying)m.re=replying;send.disabled=true;
    const r=await pm.send({type:'broadcast',event:'msg',payload:m});send.disabled=!pm.presenceState()[other];
    if(r==='ok'){add([m]);text.value='';replying=null;showReply();status.textContent=''}else status.textContent='পাঠানো যায়নি।'}}
@@ -194,12 +203,12 @@ async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);roo
   .on('presence',{event:'sync'},look)
   .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({at});else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')info.textContent='যুক্ত হওয়া যায়নি, রিফ্রেশ করো।'})}
 start();
-(()=>{const D={"ময়মনসিংহ বিভাগে তুমি কোন জেলার?": "Which district of Mymensingh division are you from?", "তুমি গারো পাহাড়ের কাছের, সবুজ আর শান্ত জীবনের মানুষ।": "You’re from near the Garo hills: green and peaceful.", "তুমি বিজয়পুরের সাদা মাটির পাহাড় আর হাওরের মানুষ।": "You’re from the land of Bijoypur’s white clay hills and the haors.", "তুমি ব্রহ্মপুত্রের পাড়ের, গীতিকার আর শশী লজের শহরের মানুষ।": "You’re from the Brahmaputra’s banks, the city of ballads and Shashi Lodge.", "তুমি যমুনার পাড়ের, নদী আর খোলা মাঠের মানুষ।": "You’re from the Jamuna’s banks: rivers and open fields.", "নিজের জেলা বেছে নাও, তারপর আড্ডায় যোগ দাও।": "Choose your district, then join the chat.", "গ্রুপে যোগ দাও, অথবা একজনের সাথে আলাদা কথা বলো।": "Join the group, or talk to one person privately.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।": "Don’t share phone numbers, addresses or personal details. Don’t meet a stranger alone.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না।": "Don’t share phone numbers, addresses or personal details.", "ফোন নম্বর বা ঠিকানা দেবে না": "No phone numbers or addresses", "ফোন নম্বর বা লিংক পাঠানো যাবে না।": "Phone numbers and links can’t be sent.", "সাইনআপ লাগবে না · চ্যাট জমা থাকে না": "No signup · Chats are not saved", "যুক্ত হওয়া যায়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করো।": "Couldn’t connect. Check your internet and refresh.", "যুক্ত হওয়া যায়নি, রিফ্রেশ করো।": "Couldn’t connect, please refresh.", "ছদ্মনাম আর মেসেজ দুটোই লেখো।": "Enter both a nickname and a message.", "পাঠানো যায়নি, আবার চেষ্টা করো।": "Not sent, try again.", "পাঠানো যায়নি।": "Not sent.", "একজনের সাথে আলাদা কথা বলো": "Talk to one person", "আমার বয়স ১৮ বা তার বেশি": "I am 18 or older", "১৮+ বয়সীদের জন্য": "For ages 18+ only", "কাউকে অপমান বা হুমকি নয়": "No insults or threats", "অশ্লীল কিছু নয়": "Nothing obscene", "একজনকে পাওয়া গেছে": "Someone joined you", "অন্যজন চলে গেছে": "The other person left", "কাউকে খোঁজা হচ্ছে…": "Looking for someone…", "এখনো কোনো মেসেজ নেই।": "No messages yet.", "এখন অনলাইনে: ": "Online now: ", "যুক্ত হচ্ছে…": "Connecting…", "ছদ্মনাম লেখো": "Enter a nickname", "মেসেজ লেখো": "Write a message", "গ্রুপে যোগ দাও": "Join group", "আলাদা চ্যাট": "Private chat", "তোমার জেলা": "Your district", "জেলা বদলাও": "Change district", "তুমি কোন জেলার?": "Which district are you from?", "চ্যাট ছাড়ো": "Leave chat", "জেলা আড্ডা": "Jela Adda", "‹ পিছনে": "‹ Back", "শুরু করো": "Get started", "পরের জন": "Next", "ব্লক করো": "Block", "↩ রিপ্লাই": "↩ Reply", "পাঠাও": "Send", "ছদ্মনাম": "Nickname", "ময়মনসিংহ": "Mymensingh", "জামালপুর": "Jamalpur", "নেত্রকোনা": "Netrokona", "শেরপুর": "Sherpur", " জেলার": " district", " গ্রুপ": " group"};
+(()=>{const D={"ময়মনসিংহ বিভাগে তুমি কোন জেলার?": "Which district of Mymensingh division are you from?", "তুমি গারো পাহাড়ের কাছের, সবুজ আর শান্ত জীবনের মানুষ।": "You’re from near the Garo hills: green and peaceful.", "তুমি বিজয়পুরের সাদা মাটির পাহাড় আর হাওরের মানুষ।": "You’re from the land of Bijoypur’s white clay hills and the haors.", "তুমি ব্রহ্মপুত্রের পাড়ের, গীতিকার আর শশী লজের শহরের মানুষ।": "You’re from the Brahmaputra’s banks, the city of ballads and Shashi Lodge.", "তুমি যমুনার পাড়ের, নদী আর খোলা মাঠের মানুষ।": "You’re from the Jamuna’s banks: rivers and open fields.", "নিজের জেলা বেছে নাও, তারপর আড্ডায় যোগ দাও।": "Choose your district, then join the chat.", "গ্রুপে যোগ দাও, অথবা একজনের সাথে আলাদা কথা বলো।": "Join the group, or talk to one person privately.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।": "Don’t share phone numbers, addresses or personal details. Don’t meet a stranger alone.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না।": "Don’t share phone numbers, addresses or personal details.", "ফোন নম্বর বা ঠিকানা দেবে না": "No phone numbers or addresses", "ফোন নম্বর বা লিংক পাঠানো যাবে না।": "Phone numbers and links can’t be sent.", "সাইনআপ লাগবে না · চ্যাট জমা থাকে না": "No signup · Chats are not saved", "যুক্ত হওয়া যায়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করো।": "Couldn’t connect. Check your internet and refresh.", "যুক্ত হওয়া যায়নি, রিফ্রেশ করো।": "Couldn’t connect, please refresh.", "ছদ্মনাম আর মেসেজ দুটোই লেখো।": "Enter both a nickname and a message.", "পাঠানো যায়নি, আবার চেষ্টা করো।": "Not sent, try again.", "পাঠানো যায়নি।": "Not sent.", "একজনের সাথে আলাদা কথা বলো": "Talk to one person", "আমার বয়স ১৮ বা তার বেশি": "I am 18 or older", "১৮+ বয়সীদের জন্য": "For ages 18+ only", "কাউকে অপমান বা হুমকি নয়": "No insults or threats", "অশ্লীল কিছু নয়": "Nothing obscene", "একজনকে পাওয়া গেছে": "Someone joined you", "অন্যজন চলে গেছে": "The other person left", "কাউকে খোঁজা হচ্ছে…": "Looking for someone…", "এখনো কোনো মেসেজ নেই।": "No messages yet.", "এখন অনলাইনে: ": "Online now: ", "যুক্ত হচ্ছে…": "Connecting…", "ছদ্মনাম লেখো": "Enter a nickname", "মেসেজ লেখো": "Write a message", "গ্রুপে যোগ দাও": "Join group", "আলাদা চ্যাট": "Private chat", "তোমার জেলা": "Your district", "জেলা বদলাও": "Change district", "তুমি কোন জেলার?": "Which district are you from?", "চ্যাট ছাড়ো": "Leave chat", "জেলা আড্ডা": "Jela Adda", "‹ পিছনে": "‹ Back", "(এডিট করা হয়েছে)": "(edited)", "মেসেজ এডিট করছো": "Editing message", "✎ এডিট": "✎ Edit", "শুরু করো": "Get started", "পরের জন": "Next", "ব্লক করো": "Block", "↩ রিপ্লাই": "↩ Reply", "পাঠাও": "Send", "ছদ্মনাম": "Nickname", "ময়মনসিংহ": "Mymensingh", "জামালপুর": "Jamalpur", "নেত্রকোনা": "Netrokona", "শেরপুর": "Sherpur", " জেলার": " district", " গ্রুপ": " group"};
 const keys=Object.keys(D).sort((a,b)=>b.length-a.length);
 let lang='bn';try{lang=localStorage.getItem('lang')||'bn'}catch(e){}
 const tr=t=>lang==='bn'?t:keys.reduce((x,k)=>x.split(k).join(D[k]),t);
 function put(o,key,val){o.__s=o.__s||{};let m=o.__s[key];if(!m||val!==m.out)m=o.__s[key]={src:val};m.out=tr(m.src);return m.out}
-const user=n=>{const p=n.parentElement;return !p||p.closest('.quote,.rbar span,#lang,script,style')||(p.closest('.msg')&&!p.closest('button'))};
+const user=n=>{const p=n.parentElement;return !p||p.closest('.quote,.rbar span,#lang,script,style')||(p.closest('.msg')&&!p.closest('button,.ed'))};
 function all(){const w=document.createTreeWalker(document.getElementById('app'),NodeFilter.SHOW_TEXT);let n;
  while((n=w.nextNode())){if(user(n))continue;const v=put(n,'t',n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
  document.querySelectorAll('#app [placeholder]').forEach(e=>{const v=put(e,'p',e.placeholder);if(v!==e.placeholder)e.placeholder=v})}
