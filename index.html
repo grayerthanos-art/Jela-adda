@@ -7,9 +7,9 @@
 <meta name="claude:search" content="ময়মনসিংহ বিভাগের চারটি জেলার একটি হালকা কুইজ। খাবার, নদী, লোকসংস্কৃতি ও স্থাপনার প্রশ্নে জানা যায় তুমি কোন জেলার মানুষ।">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
 <style>
-:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f6f1e7;--ink:#2b2118;--mute:#7a6a58;--card:#fffdf8;--line:#d9ccb6;--accent:#2f6b4f;--on:#fffdf8;color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1812;--ink:#f1e9da;--mute:#a89a84;--card:#262018;--line:#4a3f30;--accent:#8fd0ad;--on:#1c1812;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#1c1812;--ink:#f1e9da;--mute:#a89a84;--card:#262018;--line:#4a3f30;--accent:#8fd0ad;--on:#1c1812;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#1d0b2b;--ink:#fff6f0;--mute:#cdb8d8;--card:#32184a;--line:#573474;--accent:#ff6f59;--on:#24060a;color-scheme:dark}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d0b2b;--ink:#fff6f0;--mute:#cdb8d8;--card:#32184a;--line:#573474;--accent:#ff6f59;--on:#24060a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d0b2b;--ink:#fff6f0;--mute:#cdb8d8;--card:#32184a;--line:#573474;--accent:#ff6f59;--on:#24060a;color-scheme:dark}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 'Noto Sans Bengali',system-ui,sans-serif}
 main{max-width:440px;margin:auto;padding:36px 20px}
 h1{font-size:1.9rem;line-height:1.3;margin:0 0 10px;font-weight:700}
@@ -28,6 +28,23 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .msg{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;overflow-wrap:anywhere}
 .rep{background:none;border:0;color:var(--mute);padding:4px 0;text-decoration:underline;cursor:pointer}
 input,textarea{box-sizing:border-box;width:100%;margin-top:10px;padding:12px;font:inherit;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:10px}
+#list{height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:4px;margin:10px 0;border-block:1px solid var(--line);padding:8px 0}
+#list .msg{align-self:flex-start;flex-shrink:0;max-width:80%;margin:0;border:0;border-radius:18px;padding:8px 14px}
+#list .msg b{font-size:.8rem;opacity:.75}
+#list .msg.mine{align-self:flex-end;background:var(--accent);color:#fff}
+.row{display:flex;gap:8px;align-items:center}
+.row textarea{flex:1;height:48px;margin:0;border-radius:24px;background:var(--card);border:0;resize:none}
+.row .btn{width:auto;margin:0;padding:12px 18px;border-radius:24px}
+input{border-radius:24px}
+body{min-height:100vh;background:radial-gradient(circle at 90% 0,#7a2458 0,transparent 55%),var(--bg);background-attachment:fixed}
+.brand{display:inline-block;border:2px solid var(--accent);color:var(--accent);border-radius:8px 22px;padding:4px 16px;font-weight:700;margin-bottom:18px}
+h1{font-size:2.3rem;text-align:center}
+.hero{text-align:center}
+.btn{border-radius:14px 30px;box-shadow:0 6px 0 #8f2f38}
+.opt{border-radius:8px 22px}
+.res{border-radius:14px 40px}
+.rules{background:var(--card);border-radius:14px;padding:14px 18px;margin:14px 0;font-size:.95rem}
+#list .msg.mine{color:var(--on)}
 </style>
 </head>
 <body>
@@ -48,7 +65,7 @@ const qs=[
 ];
 const app=document.getElementById('app');
 let i=0,score={};
-function start(){i=0;score={};app.innerHTML='<h1>ময়মনসিংহ বিভাগে তুমি কোন জেলার?</h1><p>৫টা প্রশ্নের উত্তর দাও। বিভাগের কোন জেলার মানুষ তুমি, জেনে নাও।</p><button class="btn" id="go">শুরু করো</button>';document.getElementById('go').onclick=ask}
+function start(){i=0;score={};app.innerHTML='<div class="hero"><div class="brand">জেলা আড্ডা</div><h1>ময়মনসিংহ বিভাগে তুমি কোন জেলার?</h1><p>৫টা প্রশ্নের উত্তর দাও। বিভাগের কোন জেলার মানুষ তুমি, জেনে নাও।</p><button class="btn" id="go">শুরু করো</button><p style="margin-top:22px">সাইনআপ লাগবে না · চ্যাট জমা থাকে না</p></div>';document.getElementById('go').onclick=ask}
 function ask(){if(i===qs.length)return result();const pct=(i/qs.length)*100;
  app.innerHTML='<div class="bar"><i style="width:'+pct+'%"></i></div><h2>'+qs[i][0]+'</h2>';
  qs[i][1].slice().sort(()=>Math.random()-0.5).forEach(([k,t])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>{score[k]=(score[k]||0)+1;i++;ask()};app.appendChild(b)})}
@@ -56,7 +73,7 @@ function result(){let best='mymensingh',max=-1;for(const k in score){if(score[k]
  const d=districts[best];
  app.innerHTML='<div class="res"><p>তুমি মনে হচ্ছে</p><strong>'+d.name+' জেলার</strong><p>'+d.line+'</p><div class="note"><p>এটা তোমার নিজের জেলা হলে গ্রুপে যোগ দাও, না হলে আবার খেলো।</p></div></div>';
  const age=el('label',' আমার বয়স ১৮ বা তার বেশি');const box=document.createElement('input');box.type='checkbox';box.style.width='auto';age.prepend(box);
- const join=el('button',d.name+' গ্রুপে যোগ দাও','btn');join.disabled=true;box.onchange=()=>join.disabled=!box.checked;join.onclick=()=>openGroup(best,d.name);app.append(age,join);
+ const join=el('button',d.name+' গ্রুপে যোগ দাও','btn');join.disabled=true;box.onchange=()=>join.disabled=!box.checked;join.onclick=()=>openGroup(best,d.name);const rules=el('div','','rules');['১৮+ বয়সীদের জন্য','কাউকে অপমান বা হুমকি নয়','অশ্লীল কিছু নয়','ফোন নম্বর বা ঠিকানা দেবে না'].forEach(t=>rules.append(el('div','• '+t)));app.append(rules,age,join);
  const again=document.createElement('button');again.className='opt';again.style.textAlign='center';again.textContent='আমার জেলা না, আবার খেলো';again.onclick=start;app.appendChild(again)}
 const sb=supabase.createClient('https://igizauhquvgrssbskvmq.supabase.co','sb_publishable_1kFnm6FrnHBHV4QXTl5N1w_ig30xapT');
 const rid=()=>Math.random().toString(36).slice(2,10);
@@ -70,15 +87,15 @@ function add(list){list.forEach(m=>{if(valid(m)&&!msgs.some(x=>x.id===m.id))msgs
 function draw(){const list=document.getElementById('list');if(!list)return;list.innerHTML='';
  const shown=msgs.filter(m=>!blocked.has(m.from));
  if(!shown.length)list.append(el('p','এখনো কোনো মেসেজ নেই।'));
- shown.forEach(m=>{const box=el('div','','msg');box.append(el('b',m.n),el('div',m.t));
+ shown.forEach(m=>{const box=el('div','',m.from===me?'msg mine':'msg');box.append(el('b',m.n),el('div',m.t));
   if(m.from!==me){const r=el('button','ব্লক করো','rep');r.onclick=()=>{blocked.add(m.from);draw()};box.append(r)}
-  list.append(box)})}
+  list.append(box)});list.scrollTop=list.scrollHeight}
 function leave(){clearTimeout(timer);if(room){sb.removeChannel(room);room=null}msgs=[];start()}
 function openGroup(key,name){msgs=[];app.innerHTML='';
  app.append(el('h2',name+' গ্রুপ'),el('p','ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।'));
  const count=el('p','যুক্ত হচ্ছে…'),list=el('div'),nick=el('input'),text=el('textarea'),status=el('p'),send=el('button','পাঠাও','btn'),back=el('button','চ্যাট ছাড়ো','opt');
  list.id='list';nick.placeholder='ছদ্মনাম';nick.maxLength=20;text.placeholder='মেসেজ লেখো';text.maxLength=300;send.disabled=true;back.onclick=leave;
- app.append(count,list,nick,text,send,status,back);draw();
+ const row=el('div','','row');row.append(text,send);app.append(count,nick,list,row,status,back);draw();
  const ch=sb.channel('jela-'+key,{config:{presence:{key:me}}});room=ch;
  ch.on('broadcast',{event:'msg'},({payload})=>add([payload]))
  .on('broadcast',{event:'hello'},({payload})=>{if(!msgs.length)return;clearTimeout(timer);timer=setTimeout(()=>ch.send({type:'broadcast',event:'history',payload:{to:payload.id,msgs}}),Math.random()*800)})
