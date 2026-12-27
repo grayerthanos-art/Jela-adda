@@ -6,6 +6,7 @@
 <title>ময়মনসিংহ বিভাগে তুমি কোন জেলার?</title>
 <meta name="claude:search" content="ময়মনসিংহ বিভাগের জেলা বেছে নিয়ে গ্রুপে বা একজনের সাথে চ্যাট করার সাইট।">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@400;500;700&family=Galada&display=swap" rel="stylesheet">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#fbf1e1;--ink:#3b2016;--mute:#8a6a58;--card:#fffaf2;--line:#e8cfae;--accent:#b4472a;--on:#fff8ee;color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#fbf1e1;--ink:#3b2016;--mute:#8a6a58;--card:#fffaf2;--line:#e8cfae;--accent:#b4472a;--on:#fff8ee;color-scheme:light}}
@@ -44,7 +45,7 @@ h1{font-size:2.3rem;text-align:center}
 .opt{border-radius:8px 22px}
 .res{border-radius:14px 40px}
 .rules{background:var(--card);border-radius:14px;padding:14px 18px;margin:14px 0;font-size:.95rem}
-#list .msg.mine{color:var(--on)}
+
 body{background:var(--bg)}
 body{background:transparent}
 html{background:var(--bg)}
@@ -60,16 +61,29 @@ body.chat main{box-sizing:border-box;height:100vh;height:100dvh;display:flex;fle
 .rbar{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;border-left:3px solid var(--accent);padding:0 8px;margin-bottom:6px}
 .rbar[hidden]{display:none}.rbar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .next{margin-left:auto;background:var(--accent);color:var(--on);border:0;border-radius:16px;padding:6px 14px;font:600 .9rem system-ui,sans-serif;cursor:pointer}
-body,body.chat{background:repeating-linear-gradient(90deg,rgba(180,71,42,.05) 0 2px,transparent 2px 28px),var(--bg)}
+body,body.chat{background:repeating-linear-gradient(90deg,var(--stripe,rgba(180,71,42,.05)) 0 2px,transparent 2px 28px),var(--bg)}
 .brand{background:var(--accent);color:var(--on);border:0;border-radius:4px;transform:rotate(-2deg)}
 .brand::before{content:"☕";display:block;font-size:3.5rem;line-height:1.3}
-.btn{border-radius:10px;box-shadow:0 4px 0 #7c2d18}
+.btn{border-radius:10px;box-shadow:0 4px 0 var(--press,#7c2d18)}
 .opt{border-radius:10px;border-width:2px;border-style:dashed}
 .res,.rules{border:2px dashed var(--line);border-radius:10px}
 #list .msg{border-radius:4px 16px 16px 16px;background:var(--card);box-shadow:2px 3px 0 var(--line)}
-#list .msg.mine{border-radius:16px 4px 16px 16px;background:#f3c969;color:#3b2016;box-shadow:-2px 3px 0 #d49a3a}
+#list .msg.mine{border-radius:16px 4px 16px 16px;background:var(--mine,#f3c969);color:var(--mineink,#3b2016);box-shadow:-2px 3px 0 var(--shade,#d49a3a)}
 .row textarea{background:var(--card);border:2px solid var(--line);border-radius:12px}
 .head{border-bottom:3px double var(--line)}
+#lang{display:flex;justify-content:flex-end;gap:6px;padding:8px 12px 0}
+#lang button{border:1px solid var(--accent);background:none;color:var(--accent);border-radius:999px;padding:3px 12px;font:600 .8rem system-ui,sans-serif;cursor:pointer}
+#lang button[aria-pressed="true"]{background:var(--accent);color:var(--on)}
+body.chat{display:flex;flex-direction:column;height:100vh;height:100dvh;min-height:0;margin:0}
+body.chat main{flex:1;min-height:0;height:auto;width:100%}
+html:root[data-skin="haor"]{--bg:#efe6ff;--ink:#2a1150;--mute:#6d5a94;--card:#fbf8ff;--line:#d5c2f5;--accent:#4b1d95;--on:#ffffff;--mine:#6d32c9;--mineink:#ffffff;--shade:#4b1d95;--press:#2e0f63;--stripe:rgba(75,29,149,.04);color-scheme:light}
+html:root[data-skin="pata"]{--bg:#eef8ee;--ink:#123524;--mute:#55735f;--card:#ffffff;--line:#c5e3cb;--accent:#1f7a4d;--on:#ffffff;--mine:#c9f2b0;--mineink:#123524;--shade:#8cc474;--press:#12502f;--stripe:rgba(31,122,77,.05);color-scheme:light}
+html:root[data-skin="golap"]{--bg:#fff0f5;--ink:#4a1530;--mute:#96657d;--card:#ffffff;--line:#f6c9da;--accent:#d6336c;--on:#ffffff;--mine:#ffd1e1;--mineink:#4a1530;--shade:#eea0bc;--press:#9c1f4a;--stripe:rgba(214,51,108,.05);color-scheme:light}
+html:root[data-skin="neon"]{--bg:#09090f;--ink:#f4f4ff;--mute:#a3a3c2;--card:#171725;--line:#33334d;--accent:#22e6c5;--on:#04211c;--mine:#b36bff;--mineink:#14002b;--shade:#6b32ad;--press:#108773;--stripe:rgba(179,107,255,.06);color-scheme:dark}
+body,body button,body input,body textarea,body select{font-family:'Baloo Da 2',system-ui,sans-serif}
+h1,h2,.brand,.head strong{font-family:'Galada','Baloo Da 2',cursive;font-weight:400;letter-spacing:.01em}
+#lang{align-items:center}
+#lang select{margin-right:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:.85rem}
 </style>
 </head>
 <body>
@@ -89,14 +103,16 @@ let i=0,score={};
 function start(){document.body.classList.remove('chat');i=0;score={};app.innerHTML='<div class="hero"><div class="brand">জেলা আড্ডা</div><h1>ময়মনসিংহ বিভাগে তুমি কোন জেলার?</h1><p>নিজের জেলা বেছে নাও, তারপর আড্ডায় যোগ দাও।</p><button class="btn" id="go">শুরু করো</button><p style="margin-top:22px">সাইনআপ লাগবে না · চ্যাট জমা থাকে না</p></div>';document.getElementById('go').onclick=ask}
 function ask(){if(i===qs.length)return result();const pct=(i/qs.length)*100;
  app.innerHTML='<div class="bar"><i style="width:'+pct+'%"></i></div><h2>'+qs[i][0]+'</h2>';
- qs[i][1].forEach(([k,t])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>{score[k]=(score[k]||0)+1;i++;ask()};app.appendChild(b)})}
+ qs[i][1].forEach(([k,t])=>{const b=document.createElement('button');b.className='opt';b.textContent=t;b.onclick=()=>{score[k]=(score[k]||0)+1;i++;ask()};app.appendChild(b)});
+ const p=document.createElement('button');p.className='rep';p.textContent='‹ পিছনে';p.onclick=start;app.appendChild(p)}
 function result(){let best='mymensingh',max=-1;for(const k in score){if(score[k]>max){max=score[k];best=k}}
  const d=districts[best];
  app.innerHTML='<div class="res"><p>তোমার জেলা</p><strong>'+d.name+' জেলার</strong><p>'+d.line+'</p><div class="note"><p>গ্রুপে যোগ দাও, অথবা একজনের সাথে আলাদা কথা বলো।</p></div></div>';
  const age=el('label',' আমার বয়স ১৮ বা তার বেশি');const box=document.createElement('input');box.type='checkbox';box.style.width='auto';age.prepend(box);
  const join=el('button',d.name+' গ্রুপে যোগ দাও','btn');join.disabled=true;box.onchange=()=>join.disabled=!box.checked;join.onclick=()=>openGroup(best,d.name);const rules=el('div','','rules');['১৮+ বয়সীদের জন্য','কাউকে অপমান বা হুমকি নয়','অশ্লীল কিছু নয়','ফোন নম্বর বা ঠিকানা দেবে না'].forEach(t=>rules.append(el('div','• '+t)));const one=el('button','একজনের সাথে আলাদা কথা বলো','btn');one.disabled=true;one.onclick=()=>openSolo(best,d.name);const name=el('input');name.placeholder='ছদ্মনাম লেখো';name.maxLength=20;name.value=myName;
- const check=()=>{myName=name.value.trim();join.disabled=one.disabled=!box.checked||!myName||bad(myName)};box.onchange=name.oninput=check;check();app.append(rules,name,age,join,one);
- const again=document.createElement('button');again.className='opt';again.style.textAlign='center';again.textContent='জেলা বদলাও';again.onclick=start;app.appendChild(again)}
+ box.checked=agreed;
+ const check=()=>{agreed=box.checked;myName=name.value.trim();join.disabled=one.disabled=!box.checked||!myName||bad(myName)};box.onchange=name.oninput=check;check();app.append(rules,name,age,join,one);
+ const again=document.createElement('button');again.className='opt';again.style.textAlign='center';again.textContent='জেলা বদলাও';again.onclick=()=>{i=0;score={};ask()};app.appendChild(again)}
 const sb=supabase.createClient('https://igizauhquvgrssbskvmq.supabase.co','sb_publishable_1kFnm6FrnHBHV4QXTl5N1w_ig30xapT');
 const rid=()=>Math.random().toString(36).slice(2,10);
 const me=rid();
@@ -117,7 +133,7 @@ function draw(){const list=document.getElementById('list');if(!list)return;const
   if(m.from!==me){const r=el('button','ব্লক করো','rep');r.onclick=()=>{asking=asking===m.id?null:m.id;draw()};box.append(r);
    if(asking===m.id){const y=el('button','Sure','sure');y.onclick=()=>{blocked.add(m.from);asking=null;draw();if(onBlock)onBlock()};box.append(y)}}
   list.append(box)});list.scrollTop=end?list.scrollHeight:top}
-function leave(){stopSolo();clearTimeout(timer);if(room){sb.removeChannel(room);room=null}msgs=[];start()}
+function leave(){stopSolo();clearTimeout(timer);if(room){sb.removeChannel(room);room=null}msgs=[];document.body.classList.remove('chat');result()}
 function openGroup(key,name){msgs=[];replying=null;document.body.classList.add('chat');app.innerHTML='';
  const head=el('div','','head');app.append(head,el('p','ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।'));
  const count=el('p','যুক্ত হচ্ছে…'),list=el('div'),nick=el('input'),text=el('textarea'),status=el('p'),send=el('button','পাঠাও','btn'),back=el('button','চ্যাট ছাড়ো','opt');
@@ -137,7 +153,7 @@ function openGroup(key,name){msgs=[];replying=null;document.body.classList.add('
   const m={id:rid(),from:me,n,t,at:Date.now()};if(replying)m.re=replying;send.disabled=true;
   const r=await ch.send({type:'broadcast',event:'msg',payload:m});send.disabled=false;
   if(r==='ok'){add([m]);text.value='';replying=null;showReply();status.textContent=''}else status.textContent='পাঠানো যায়নি, আবার চেষ্টা করো।'}}
-let myName='';
+let myName='',agreed=false;
 let solo=0,lobby=null,onBlock=null,wait=null;
 function stopSolo(){solo++;onBlock=null;clearTimeout(wait);if(lobby){sb.removeChannel(lobby);lobby=null}}
 async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);room=null}
@@ -178,6 +194,26 @@ async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);roo
   .on('presence',{event:'sync'},look)
   .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({at});else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')info.textContent='যুক্ত হওয়া যায়নি, রিফ্রেশ করো।'})}
 start();
+(()=>{const D={"ময়মনসিংহ বিভাগে তুমি কোন জেলার?": "Which district of Mymensingh division are you from?", "তুমি গারো পাহাড়ের কাছের, সবুজ আর শান্ত জীবনের মানুষ।": "You’re from near the Garo hills: green and peaceful.", "তুমি বিজয়পুরের সাদা মাটির পাহাড় আর হাওরের মানুষ।": "You’re from the land of Bijoypur’s white clay hills and the haors.", "তুমি ব্রহ্মপুত্রের পাড়ের, গীতিকার আর শশী লজের শহরের মানুষ।": "You’re from the Brahmaputra’s banks, the city of ballads and Shashi Lodge.", "তুমি যমুনার পাড়ের, নদী আর খোলা মাঠের মানুষ।": "You’re from the Jamuna’s banks: rivers and open fields.", "নিজের জেলা বেছে নাও, তারপর আড্ডায় যোগ দাও।": "Choose your district, then join the chat.", "গ্রুপে যোগ দাও, অথবা একজনের সাথে আলাদা কথা বলো।": "Join the group, or talk to one person privately.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।": "Don’t share phone numbers, addresses or personal details. Don’t meet a stranger alone.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না।": "Don’t share phone numbers, addresses or personal details.", "ফোন নম্বর বা ঠিকানা দেবে না": "No phone numbers or addresses", "ফোন নম্বর বা লিংক পাঠানো যাবে না।": "Phone numbers and links can’t be sent.", "সাইনআপ লাগবে না · চ্যাট জমা থাকে না": "No signup · Chats are not saved", "যুক্ত হওয়া যায়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করো।": "Couldn’t connect. Check your internet and refresh.", "যুক্ত হওয়া যায়নি, রিফ্রেশ করো।": "Couldn’t connect, please refresh.", "ছদ্মনাম আর মেসেজ দুটোই লেখো।": "Enter both a nickname and a message.", "পাঠানো যায়নি, আবার চেষ্টা করো।": "Not sent, try again.", "পাঠানো যায়নি।": "Not sent.", "একজনের সাথে আলাদা কথা বলো": "Talk to one person", "আমার বয়স ১৮ বা তার বেশি": "I am 18 or older", "১৮+ বয়সীদের জন্য": "For ages 18+ only", "কাউকে অপমান বা হুমকি নয়": "No insults or threats", "অশ্লীল কিছু নয়": "Nothing obscene", "একজনকে পাওয়া গেছে": "Someone joined you", "অন্যজন চলে গেছে": "The other person left", "কাউকে খোঁজা হচ্ছে…": "Looking for someone…", "এখনো কোনো মেসেজ নেই।": "No messages yet.", "এখন অনলাইনে: ": "Online now: ", "যুক্ত হচ্ছে…": "Connecting…", "ছদ্মনাম লেখো": "Enter a nickname", "মেসেজ লেখো": "Write a message", "গ্রুপে যোগ দাও": "Join group", "আলাদা চ্যাট": "Private chat", "তোমার জেলা": "Your district", "জেলা বদলাও": "Change district", "তুমি কোন জেলার?": "Which district are you from?", "চ্যাট ছাড়ো": "Leave chat", "জেলা আড্ডা": "Jela Adda", "‹ পিছনে": "‹ Back", "শুরু করো": "Get started", "পরের জন": "Next", "ব্লক করো": "Block", "↩ রিপ্লাই": "↩ Reply", "পাঠাও": "Send", "ছদ্মনাম": "Nickname", "ময়মনসিংহ": "Mymensingh", "জামালপুর": "Jamalpur", "নেত্রকোনা": "Netrokona", "শেরপুর": "Sherpur", " জেলার": " district", " গ্রুপ": " group"};
+const keys=Object.keys(D).sort((a,b)=>b.length-a.length);
+let lang='bn';try{lang=localStorage.getItem('lang')||'bn'}catch(e){}
+const tr=t=>lang==='bn'?t:keys.reduce((x,k)=>x.split(k).join(D[k]),t);
+function put(o,key,val){o.__s=o.__s||{};let m=o.__s[key];if(!m||val!==m.out)m=o.__s[key]={src:val};m.out=tr(m.src);return m.out}
+const user=n=>{const p=n.parentElement;return !p||p.closest('.quote,.rbar span,#lang,script,style')||(p.closest('.msg')&&!p.closest('button'))};
+function all(){const w=document.createTreeWalker(document.getElementById('app'),NodeFilter.SHOW_TEXT);let n;
+ while((n=w.nextNode())){if(user(n))continue;const v=put(n,'t',n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}
+ document.querySelectorAll('#app [placeholder]').forEach(e=>{const v=put(e,'p',e.placeholder);if(v!==e.placeholder)e.placeholder=v})}
+const bar=document.createElement('div');bar.id='lang';
+[['bn','বাংলা'],['en','English']].forEach(([k,label])=>{const b=document.createElement('button');b.textContent=label;b.dataset.l=k;
+ b.onclick=()=>{lang=k;try{localStorage.setItem('lang',k)}catch(e){}mark();all()};bar.append(b)});
+function mark(){document.documentElement.lang=lang;bar.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang))}
+document.body.prepend(bar);mark();
+new MutationObserver(all).observe(document.getElementById('app'),{childList:true,subtree:true,characterData:true});all()})();
+(()=>{const bar=document.getElementById('lang'),sel=document.createElement('select');sel.setAttribute('aria-label','Theme');
+[['cha','☕ Tea'],['haor','🍇 Berry'],['pata','🌿 Leaf'],['golap','🌸 Rose'],['neon','⚡ Neon']].forEach(([v,t])=>sel.add(new Option(t,v)));
+let k='cha';try{k=localStorage.getItem('skin')||'cha'}catch(e){}
+const set=v=>{document.documentElement.dataset.skin=v;try{localStorage.setItem('skin',v)}catch(e){}};
+sel.value=k;if(sel.selectedIndex<0)sel.value=k='cha';set(k);sel.onchange=()=>set(sel.value);bar.prepend(sel)})();
 </script>
 </body>
 </html>
