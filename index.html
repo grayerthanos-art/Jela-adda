@@ -190,7 +190,7 @@ function games(ch,other){const head=document.querySelector('.head'),open=el('but
  const last=()=>board.filter(Boolean).sort((x,y)=>y.n-x.n)[0]?.id;
  function move(i,id){if(board[i]||winner()||last()===id)return false;board[i]={id,n:count,m:count?(board.find(c=>c&&c.id===id)?.m||'⭕'):'❌'};count++;return true}
  const reset=()=>{board=Array(9).fill(null);count=0};
- function paint(){panel.innerHTML='';const tabs=el('div','','tabs');[['ttt','টিক-ট্যাক-টো'],['rps','পাথর-কাগজ-কাঁচি'],['tot','এটা নাকি ওটা']].forEach(([k,t])=>{const b=el('button',t,k===tab?'on':'');b.onclick=()=>{tab=k;paint()};tabs.append(b)});panel.append(tabs);
+ function paint(){panel.innerHTML='';const tabs=el('div','','tabs');[['ttt','টিক-ট্যাক-টো'],['rps','পাথর-কাগজ-কাঁচি'],['tot','এটা নাকি ওটা']].forEach(([k,t])=>{const b=el('button',t,k===tab?'on':'');b.onclick=()=>{tab=k;send({g:'tab',tab:k});paint()};tabs.append(b)});panel.append(tabs);
   const say=t=>panel.append(el('p',t)),btns=el('div','','opts');
   if(tab==='ttt'){const g=el('div','','grid'),w=winner();board.forEach((c,i)=>{const b=el('button',c?c.m:'');b.onclick=()=>{const n=count;if(move(i,me)){send({g:'ttt',i,n});paint()}};g.append(b)});panel.append(g);
    say(w?(w===me?'তুমি জিতেছো! 🎉':'অন্যজন জিতেছে'):count===9?'ড্র হয়েছে':!count?'যে কেউ শুরু করো':last()===me?'অন্যজনের চাল':'তোমার চাল');
@@ -213,6 +213,7 @@ function games(ch,other){const head=document.querySelector('.head'),open=el('but
   if(p.g==='accept'){if(invited)join();return}
   if(p.g==='decline'){if(invited){invited=false;note('অন্যজন এখন খেলতে চায় না।')}return}
   if(!joined)return;
+  if(p.g==='tab'){if(!['ttt','rps','tot'].includes(p.tab))return;tab=p.tab;if(panel.hidden)open.classList.add('new');else paint();return}
   if(p.g==='ttt'){if(p.reset)reset();else if(Number.isInteger(p.i)&&p.i>=0&&p.i<9){if(p.n===0&&count===1&&other<me)reset();if(p.n===count)move(p.i,other)}}
   else if(p.g==='rps'&&RPS[p.pick]){if(mine&&theirs)mine=theirs=null;theirs=p.pick}
   else if(p.g==='tot'){if(Number.isInteger(p.next)&&QS[p.next]){q=p.next;ans[q]={}}else if(QS[p.q]&&(p.pick===0||p.pick===1))(ans[p.q]||(ans[p.q]={})).them=p.pick}
