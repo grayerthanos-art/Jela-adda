@@ -99,6 +99,19 @@ h1,h2,.brand,.head strong{font-family:'Galada','Baloo Da 2',cursive;font-weight:
 .seen{font-size:.7rem;color:var(--mute)}
 .typing{font-size:.8rem;color:var(--mute);min-height:1.4em}
 .row input{min-width:0;box-sizing:border-box;margin:0}
+.mic{width:46px;height:46px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:1.2rem;cursor:pointer}
+.mic.on{background:#e5484d;color:#fff;border-color:#e5484d}
+.voice{display:block;border:1px solid currentColor;background:none;color:inherit;border-radius:999px;padding:5px 14px;margin:2px 0;font:600 .9rem 'Baloo Da 2',system-ui,sans-serif;cursor:pointer}
+.mic,.row .btn{width:48px;height:48px;flex:none;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.mic{border:0;background:none;color:var(--ink)}
+.row .btn{box-shadow:0 0 14px var(--accent);background:var(--accent);color:var(--on)}
+.head .gbtn{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:50%;width:38px;height:38px;font-size:1.1rem;cursor:pointer}
+.gbtn+.next{margin-left:0}.gbtn.new{box-shadow:0 0 0 3px var(--accent)}
+.game{flex:1;min-height:0;overflow-y:auto;text-align:center}.game[hidden],#list[hidden]{display:none}
+.game button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:3px;font-size:.95rem;cursor:pointer}
+.game button.on{background:var(--accent);color:var(--on)}
+.grid{display:grid;grid-template-columns:repeat(3,72px);gap:6px;justify-content:center;margin-top:10px}
+.grid button{height:72px;margin:0;font-size:1.8rem;padding:0}
 </style>
 </head>
 <body>
@@ -134,7 +147,7 @@ const me=rid();
 let room=null,msgs=[],timer=null;
 const blocked=new Set();
 const bad=t=>/(https?:|www\.|\.(com|net|org|bd|me)\b)/i.test(t)||/([0-9০-৯][\s\-.]*){7,}/.test(t);
-const valid=m=>m&&typeof m.id==='string'&&typeof m.from==='string'&&typeof m.n==='string'&&typeof m.t==='string'&&m.n.length<=20&&m.t.length<=300&&!bad(m.n+' '+m.t)&&(m.old===undefined||(typeof m.old==='string'&&m.old.length<=300&&!bad(m.old)))&&(!m.re||(typeof m.re.n==='string'&&typeof m.re.t==='string'&&m.re.n.length<=20&&m.re.t.length<=80&&!bad(m.re.n+' '+m.re.t)));
+const valid=m=>m&&typeof m.id==='string'&&typeof m.from==='string'&&typeof m.n==='string'&&typeof m.t==='string'&&m.n.length<=20&&m.t.length<=300&&!bad(m.n+' '+m.t)&&(m.a===undefined||(typeof m.a==='string'&&m.a.startsWith('data:audio/')&&m.a.length<=200000))&&(m.old===undefined||(typeof m.old==='string'&&m.old.length<=300&&!bad(m.old)))&&(!m.re||(typeof m.re.n==='string'&&typeof m.re.t==='string'&&m.re.n.length<=20&&m.re.t.length<=80&&!bad(m.re.n+' '+m.re.t)));
 function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
 function add(list){list.forEach(m=>{if(valid(m)&&!msgs.some(x=>x.id===m.id))msgs.push(m)});msgs.sort((x,y)=>x.at-y.at);msgs=msgs.slice(-20);draw()}
 let asking=null,replying=null,editing=null;
@@ -147,8 +160,51 @@ const EMO=['❤️','😆','😮','😢','😠','👍'],acked=new Set();
 let picking=null,tap={id:null,at:0};
 const post=(event,payload)=>{if(room)room.send({type:'broadcast',event,payload})};
 function react(id,from,e){const m=msgs.find(x=>x.id===id);if(!m||(e&&!EMO.includes(e)))return;m.rx=m.rx||{};if(e)m.rx[from]=e;else delete m.rx[from];draw()}
+let rec=null,player=null,playing=null;
+function stopRec(cancel){if(rec){if(cancel)rec.cancel=true;if(rec.state==='recording')rec.stop()}}
+function play(m){if(player)player.pause();if(playing===m.id){playing=null;draw();return}playing=m.id;player=new Audio(m.a);player.onended=()=>{playing=null;draw()};player.play().catch(()=>{playing=null;draw()});draw()}
+function voice(ch,text,send){const mic=el('button','','mic');mic.innerHTML=IMIC;mic.setAttribute('aria-label','Voice');text.after(mic);const note=m=>{const t=document.querySelector('.typing');if(t){t.innerHTML='';t.append(el('span',m))}};
+ let busy=false;mic.onclick=async()=>{if(rec){stopRec(false);return}if(busy||send.disabled)return;
+  const n=(document.querySelector('#app input[maxlength="20"]')||{value:myName}).value.trim();if(!n||bad(n))return;busy=true;
+  try{const stream=await navigator.mediaDevices.getUserMedia({audio:true}),r=new MediaRecorder(stream,{audioBitsPerSecond:24000}),parts=[];let timer;
+   if(room!==ch){stream.getTracks().forEach(x=>x.stop());busy=false;return}
+   r.ondataavailable=e=>parts.push(e.data);
+   r.onstop=()=>{clearTimeout(timer);stream.getTracks().forEach(x=>x.stop());rec=null;mic.innerHTML=IMIC;mic.classList.remove('on');note('');
+    if(r.cancel||room!==ch)return;const f=new FileReader();f.onload=async()=>{const a=f.result;if(a.length>200000){note('ভয়েস বেশি বড়।');return}
+     const m={id:rid(),from:me,n,t:'🎤 ভয়েস',a,at:Date.now()};if(await ch.send({type:'broadcast',event:'msg',payload:m})==='ok')add([m]);else note('পাঠানো যায়নি।')};f.readAsDataURL(new Blob(parts,{type:r.mimeType}))};
+   rec=r;r.start();mic.innerHTML=ISTOP;mic.classList.add('on');note('রেকর্ড হচ্ছে… থামাতে ⏹ চাপো');timer=setTimeout(()=>stopRec(false),30000)}
+  catch(e){note('মাইক ব্যবহারের অনুমতি পাওয়া যায়নি।')}busy=false}}
+function slim(list){let room_=150000;return list.slice().reverse().filter(m=>!m.a||(room_-=m.a.length)>=0).reverse()}
+const svg=d=>'<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
+const IMIC=svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/>'),ISTOP=svg('<rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor"/>'),ISEND=svg('<path d="M4 4l17 8-17 8 3-8zM7 12h8"/>');
+const QS=[['চা','কফি'],['পাহাড়','সমুদ্র'],['বর্ষা','শীত'],['সকাল','রাত'],['বিরিয়ানি','খিচুড়ি'],['গান','সিনেমা'],['গ্রাম','শহর'],['ক্রিকেট','ফুটবল']];
+const RPS={r:'✊ পাথর',p:'✋ কাগজ',s:'✌️ কাঁচি'};
+function games(ch,other){const head=document.querySelector('.head'),open=el('button','🎮','gbtn'),panel=el('div','','game');panel.hidden=true;open.setAttribute('aria-label','Game zone');
+ head.querySelector('.next').before(open);document.getElementById('list').before(panel);
+ let tab='ttt',board=Array(9).fill(null),count=0,mine=null,theirs=null,q=0,ans={};
+ const send=p=>ch.send({type:'broadcast',event:'game',payload:{...p,from:me}});
+ const winner=()=>{for(const [a,b,c] of [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]])if(board[a]&&board[a].id===board[b]?.id&&board[a].id===board[c]?.id)return board[a].id;return null};
+ const last=()=>board.filter(Boolean).sort((x,y)=>y.n-x.n)[0]?.id;
+ function move(i,id){if(board[i]||winner()||last()===id)return false;board[i]={id,n:count,m:count?(board.find(c=>c&&c.id===id)?.m||'⭕'):'❌'};count++;return true}
+ const reset=()=>{board=Array(9).fill(null);count=0};
+ function paint(){panel.innerHTML='';const tabs=el('div','','tabs');[['ttt','টিক-ট্যাক-টো'],['rps','পাথর-কাগজ-কাঁচি'],['tot','এটা নাকি ওটা']].forEach(([k,t])=>{const b=el('button',t,k===tab?'on':'');b.onclick=()=>{tab=k;paint()};tabs.append(b)});panel.append(tabs);
+  const say=t=>panel.append(el('p',t)),btns=el('div','','opts');
+  if(tab==='ttt'){const g=el('div','','grid'),w=winner();board.forEach((c,i)=>{const b=el('button',c?c.m:'');b.onclick=()=>{const n=count;if(move(i,me)){send({g:'ttt',i,n});paint()}};g.append(b)});panel.append(g);
+   say(w?(w===me?'তুমি জিতেছো! 🎉':'অন্যজন জিতেছে'):count===9?'ড্র হয়েছে':!count?'যে কেউ শুরু করো':last()===me?'অন্যজনের চাল':'তোমার চাল');
+   const r=el('button','নতুন রাউন্ড');r.onclick=()=>{reset();send({g:'ttt',reset:true});paint()};btns.append(r)}
+  if(tab==='rps'){const done=mine&&theirs;Object.entries(RPS).forEach(([k,t])=>{const b=el('button',t,mine===k?'on':'');b.onclick=()=>{if(mine&&!theirs)return;if(done){mine=theirs=null}mine=k;send({g:'rps',pick:k});paint()};btns.append(b)});
+   if(done){say(RPS[mine]+' ⚔️ '+RPS[theirs]);say(mine===theirs?'ড্র হয়েছে':{r:'s',p:'r',s:'p'}[mine]===theirs?'তুমি জিতেছো! 🎉':'অন্যজন জিতেছে')}else say(mine?'অন্যজনের অপেক্ষা…':theirs?'অন্যজন বেছে নিয়েছে, এবার তুমি':'একটা বেছে নাও')}
+  if(tab==='tot'){const a=ans[q]||(ans[q]={});QS[q].forEach((t,i)=>{const b=el('button',t,a.me===i?'on':'');b.onclick=()=>{if(a.me!==undefined)return;a.me=i;send({g:'tot',q,pick:i});paint()};btns.append(b)});
+   if(a.me!==undefined&&a.them!==undefined){say(a.me===a.them?'দুজনের পছন্দ মিলেছে! 🎉':'পছন্দ মেলেনি');const n=el('button','পরের প্রশ্ন');n.onclick=()=>{q=(q+1)%QS.length;ans[q]={};send({g:'tot',next:q});paint()};btns.append(n)}else say(a.me!==undefined?'অন্যজনের অপেক্ষা…':'তোমার পছন্দ কোনটা?')}
+  panel.append(btns)}
+ open.onclick=()=>{panel.hidden=!panel.hidden;open.classList.remove('new');document.getElementById('list').hidden=!panel.hidden;paint()};
+ ch.on('broadcast',{event:'game'},({payload:p})=>{if(!p||p.from!==other||blocked.has(other))return;
+  if(p.g==='ttt'){if(p.reset)reset();else if(Number.isInteger(p.i)&&p.i>=0&&p.i<9){if(p.n===0&&count===1&&other<me)reset();if(p.n===count)move(p.i,other)}}
+  else if(p.g==='rps'&&RPS[p.pick]){if(mine&&theirs)mine=theirs=null;theirs=p.pick}
+  else if(p.g==='tot'){if(Number.isInteger(p.next)&&QS[p.next]){q=p.next;ans[q]={}}else if(QS[p.q]&&(p.pick===0||p.pick===1))(ans[p.q]||(ans[p.q]={})).them=p.pick}
+  else return;tab=p.g;if(panel.hidden)open.classList.add('new');else paint()})}
 function hooks(ch,other,text){const send=text.nextElementSibling,ok=p=>p&&typeof p.from==='string'&&p.from!==me&&(!other||p.from===other)&&!blocked.has(p.from);
- let sent=0,off=null;picking=null;const t=el('div','','typing');document.getElementById('list').after(t);
+ let sent=0,off=null;picking=null;const t=el('div','','typing');document.getElementById('list').after(t);voice(ch,text,send);send.innerHTML=ISEND;send.setAttribute('aria-label','Send');if(other)games(ch,other);
  text.enterKeyHint='go';text.autocomplete='off';
  text.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(!send.disabled)send.click()}};
  send.onpointerdown=e=>e.preventDefault();
@@ -164,10 +220,10 @@ function draw(){const list=document.getElementById('list');if(!list)return;const
  const lastSeen=shown.filter(m=>m.from===me&&m.seen).pop();
  shown.forEach((m,i)=>{const mine=m.from===me,first=!i||shown[i-1].from!==m.from;
   const line=el('div','',(mine?'line mine':'line')+(first?' first':'')),col=el('div','','col'),box=el('div','',mine?'msg mine':'msg');
-  if(first)box.append(el('b',m.n));if(m.re)box.append(el('div',m.re.n+': '+m.re.t,'quote'));box.append(el('div',m.t));
+  if(first)box.append(el('b',m.n));if(m.re)box.append(el('div',m.re.n+': '+m.re.t,'quote'));if(m.a){const v=el('button',playing===m.id?'⏸ থামাও':'▶ ভয়েস শোনো','voice');v.onclick=()=>play(m);box.append(v)}else box.append(el('div',m.t));
   if(m.ed&&typeof m.old==='string'){const h=el('button',m.show?'এডিট করা হয়েছে · লুকাও':'এডিট করা হয়েছে · আগেরটা দেখো','rep');h.onclick=()=>{m.show=!m.show;draw()};box.append(h);if(m.show)box.append(el('div',m.old,'quote'))}
   const a=el('button','↩ রিপ্লাই','rep');a.onclick=()=>{if(editing){editing=null;document.querySelector('.row input').value=''}replying={n:m.n,t:m.t.slice(0,80)};showReply();document.querySelector('.row input').focus()};box.append(a);
-  if(mine&&!m.ed){const c=el('button','✎ এডিট','rep');c.onclick=()=>{editing=m.id;replying=null;const f=document.querySelector('.row input');f.value=m.t;showReply();f.focus()};box.append(c)}
+  if(mine&&!m.ed&&!m.a){const c=el('button','✎ এডিট','rep');c.onclick=()=>{editing=m.id;replying=null;const f=document.querySelector('.row input');f.value=m.t;showReply();f.focus()};box.append(c)}
   if(!mine){const r=el('button','ব্লক করো','rep');r.onclick=()=>{asking=asking===m.id?null:m.id;draw()};box.append(r);
    if(asking===m.id){const y=el('button','Sure','sure');y.onclick=()=>{blocked.add(m.from);asking=null;draw();if(onBlock)onBlock()};box.append(y)}}
   box.onclick=e=>{if(e.target.closest('button'))return;const now=Date.now();if(tap.id===m.id&&now-tap.at<400){picking=picking===m.id?null:m.id;tap={id:null,at:0};draw()}else tap={id:m.id,at:now}};
@@ -189,7 +245,7 @@ function openGroup(key,name){msgs=[];replying=null;editing=null;document.body.cl
  const ch=sb.channel('jela-'+key,{config:{presence:{key:me}}});room=ch;hooks(ch,null,text);
  ch.on('broadcast',{event:'msg'},({payload})=>add([payload]))
  .on('broadcast',{event:'edit'},({payload})=>applyEdit(payload))
- .on('broadcast',{event:'hello'},({payload})=>{if(!msgs.length)return;clearTimeout(timer);timer=setTimeout(()=>ch.send({type:'broadcast',event:'history',payload:{to:payload.id,msgs}}),Math.random()*800)})
+ .on('broadcast',{event:'hello'},({payload})=>{if(!msgs.length)return;clearTimeout(timer);timer=setTimeout(()=>ch.send({type:'broadcast',event:'history',payload:{to:payload.id,msgs:slim(msgs)}}),Math.random()*800)})
  .on('broadcast',{event:'history'},({payload})=>{clearTimeout(timer);if(payload.to===me&&Array.isArray(payload.msgs))add(payload.msgs.slice(-20))})
  .on('presence',{event:'sync'},()=>{count.textContent='এখন অনলাইনে: '+Object.keys(ch.presenceState()).length})
  .subscribe(async st=>{if(st==='SUBSCRIBED'){send.disabled=false;await ch.track({});ch.send({type:'broadcast',event:'hello',payload:{id:me}})}
@@ -203,7 +259,7 @@ function openGroup(key,name){msgs=[];replying=null;editing=null;document.body.cl
   if(r==='ok'){add([m]);text.value='';replying=null;showReply();status.textContent=''}else status.textContent='পাঠানো যায়নি, আবার চেষ্টা করো।'}}
 let myName='',agreed=false;
 let solo=0,lobby=null,onBlock=null,wait=null;
-function stopSolo(){solo++;onBlock=null;clearTimeout(wait);if(lobby){sb.removeChannel(lobby);lobby=null}}
+function stopSolo(){stopRec(true);if(player){player.pause();playing=null}solo++;onBlock=null;clearTimeout(wait);if(lobby){sb.removeChannel(lobby);lobby=null}}
 async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);room=null}
  const run=solo;msgs=[];replying=null;editing=null;asking=null;app.innerHTML='';document.body.classList.add('chat');
  const head=el('div','','head'),back=el('button','‹','back'),title=el('div'),info=el('p','কাউকে খোঁজা হচ্ছে…'),next=el('button','পরের জন','next');
@@ -244,10 +300,11 @@ async function openSolo(key,name){stopSolo();if(room){sb.removeChannel(room);roo
   .on('presence',{event:'sync'},look)
   .subscribe(async st=>{if(st==='SUBSCRIBED')await ch.track({at});else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')info.textContent='যুক্ত হওয়া যায়নি, রিফ্রেশ করো।'})}
 start();
-(()=>{const D={"ময়মনসিংহ বিভাগে তুমি কোন জেলার?": "Which district of Mymensingh division are you from?", "তুমি গারো পাহাড়ের কাছের, সবুজ আর শান্ত জীবনের মানুষ।": "You’re from near the Garo hills: green and peaceful.", "তুমি বিজয়পুরের সাদা মাটির পাহাড় আর হাওরের মানুষ।": "You’re from the land of Bijoypur’s white clay hills and the haors.", "তুমি ব্রহ্মপুত্রের পাড়ের, গীতিকার আর শশী লজের শহরের মানুষ।": "You’re from the Brahmaputra’s banks, the city of ballads and Shashi Lodge.", "তুমি যমুনার পাড়ের, নদী আর খোলা মাঠের মানুষ।": "You’re from the Jamuna’s banks: rivers and open fields.", "নিজের জেলা বেছে নাও, তারপর আড্ডায় যোগ দাও।": "Choose your district, then join the chat.", "গ্রুপে যোগ দাও, অথবা একজনের সাথে আলাদা কথা বলো।": "Join the group, or talk to one person privately.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।": "Don’t share phone numbers, addresses or personal details. Don’t meet a stranger alone.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না।": "Don’t share phone numbers, addresses or personal details.", "ফোন নম্বর বা ঠিকানা দেবে না": "No phone numbers or addresses", "ফোন নম্বর বা লিংক পাঠানো যাবে না।": "Phone numbers and links can’t be sent.", "সাইনআপ লাগবে না · চ্যাট জমা থাকে না": "No signup · Chats are not saved", "যুক্ত হওয়া যায়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করো।": "Couldn’t connect. Check your internet and refresh.", "যুক্ত হওয়া যায়নি, রিফ্রেশ করো।": "Couldn’t connect, please refresh.", "ছদ্মনাম আর মেসেজ দুটোই লেখো।": "Enter both a nickname and a message.", "পাঠানো যায়নি, আবার চেষ্টা করো।": "Not sent, try again.", "পাঠানো যায়নি।": "Not sent.", "একজনের সাথে আলাদা কথা বলো": "Talk to one person", "আমার বয়স ১৮ বা তার বেশি": "I am 18 or older", "১৮+ বয়সীদের জন্য": "For ages 18+ only", "কাউকে অপমান বা হুমকি নয়": "No insults or threats", "অশ্লীল কিছু নয়": "Nothing obscene", "একজনকে পাওয়া গেছে": "Someone joined you", "অন্যজন চলে গেছে": "The other person left", "কাউকে খোঁজা হচ্ছে…": "Looking for someone…", "এখনো কোনো মেসেজ নেই।": "No messages yet.", "এখন অনলাইনে: ": "Online now: ", "যুক্ত হচ্ছে…": "Connecting…", "ছদ্মনাম লেখো": "Enter a nickname", "মেসেজ লেখো": "Write a message", "গ্রুপে যোগ দাও": "Join group", "আলাদা চ্যাট": "Private chat", "তোমার জেলা": "Your district", "জেলা বদলাও": "Change district", "তুমি কোন জেলার?": "Which district are you from?", "চ্যাট ছাড়ো": "Leave chat", "জেলা আড্ডা": "Jela Adda", "‹ পিছনে": "‹ Back", "(এডিট করা হয়েছে)": "(edited)", "মেসেজ এডিট করছো": "Editing message", "✎ এডিট": "✎ Edit", "এডিট করা হয়েছে · আগেরটা দেখো": "Edited · see original", "এডিট করা হয়েছে · লুকাও": "Edited · hide", "দেখেছে": "Seen", "টাইপ করছে…": "is typing…", "শুরু করো": "Get started", "পরের জন": "Next", "ব্লক করো": "Block", "↩ রিপ্লাই": "↩ Reply", "পাঠাও": "Send", "ছদ্মনাম": "Nickname", "ময়মনসিংহ": "Mymensingh", "জামালপুর": "Jamalpur", "নেত্রকোনা": "Netrokona", "শেরপুর": "Sherpur", " জেলার": " district", " গ্রুপ": " group"};
+(()=>{const D={"ময়মনসিংহ বিভাগে তুমি কোন জেলার?": "Which district of Mymensingh division are you from?", "তুমি গারো পাহাড়ের কাছের, সবুজ আর শান্ত জীবনের মানুষ।": "You’re from near the Garo hills: green and peaceful.", "তুমি বিজয়পুরের সাদা মাটির পাহাড় আর হাওরের মানুষ।": "You’re from the land of Bijoypur’s white clay hills and the haors.", "তুমি ব্রহ্মপুত্রের পাড়ের, গীতিকার আর শশী লজের শহরের মানুষ।": "You’re from the Brahmaputra’s banks, the city of ballads and Shashi Lodge.", "তুমি যমুনার পাড়ের, নদী আর খোলা মাঠের মানুষ।": "You’re from the Jamuna’s banks: rivers and open fields.", "নিজের জেলা বেছে নাও, তারপর আড্ডায় যোগ দাও।": "Choose your district, then join the chat.", "গ্রুপে যোগ দাও, অথবা একজনের সাথে আলাদা কথা বলো।": "Join the group, or talk to one person privately.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না। অচেনা কারও সাথে একা দেখা করতে যাবে না।": "Don’t share phone numbers, addresses or personal details. Don’t meet a stranger alone.", "ফোন নম্বর, ঠিকানা বা ব্যক্তিগত তথ্য দেবে না।": "Don’t share phone numbers, addresses or personal details.", "ফোন নম্বর বা ঠিকানা দেবে না": "No phone numbers or addresses", "ফোন নম্বর বা লিংক পাঠানো যাবে না।": "Phone numbers and links can’t be sent.", "সাইনআপ লাগবে না · চ্যাট জমা থাকে না": "No signup · Chats are not saved", "যুক্ত হওয়া যায়নি। ইন্টারনেট দেখে পেজ রিফ্রেশ করো।": "Couldn’t connect. Check your internet and refresh.", "যুক্ত হওয়া যায়নি, রিফ্রেশ করো।": "Couldn’t connect, please refresh.", "ছদ্মনাম আর মেসেজ দুটোই লেখো।": "Enter both a nickname and a message.", "পাঠানো যায়নি, আবার চেষ্টা করো।": "Not sent, try again.", "পাঠানো যায়নি।": "Not sent.", "একজনের সাথে আলাদা কথা বলো": "Talk to one person", "আমার বয়স ১৮ বা তার বেশি": "I am 18 or older", "১৮+ বয়সীদের জন্য": "For ages 18+ only", "কাউকে অপমান বা হুমকি নয়": "No insults or threats", "অশ্লীল কিছু নয়": "Nothing obscene", "একজনকে পাওয়া গেছে": "Someone joined you", "অন্যজন চলে গেছে": "The other person left", "কাউকে খোঁজা হচ্ছে…": "Looking for someone…", "এখনো কোনো মেসেজ নেই।": "No messages yet.", "এখন অনলাইনে: ": "Online now: ", "যুক্ত হচ্ছে…": "Connecting…", "ছদ্মনাম লেখো": "Enter a nickname", "মেসেজ লেখো": "Write a message", "গ্রুপে যোগ দাও": "Join group", "আলাদা চ্যাট": "Private chat", "তোমার জেলা": "Your district", "জেলা বদলাও": "Change district", "তুমি কোন জেলার?": "Which district are you from?", "চ্যাট ছাড়ো": "Leave chat", "জেলা আড্ডা": "Jela Adda", "‹ পিছনে": "‹ Back", "(এডিট করা হয়েছে)": "(edited)", "মেসেজ এডিট করছো": "Editing message", "✎ এডিট": "✎ Edit", "এডিট করা হয়েছে · আগেরটা দেখো": "Edited · see original", "এডিট করা হয়েছে · লুকাও": "Edited · hide", "দেখেছে": "Seen", "টাইপ করছে…": "is typing…", "রেকর্ড হচ্ছে… থামাতে ⏹ চাপো": "Recording… tap ⏹ to send", "মাইক ব্যবহারের অনুমতি পাওয়া যায়নি।": "Microphone permission was not given.", "ভয়েস বেশি বড়।": "Voice message is too large.", "▶ ভয়েস শোনো": "▶ Play voice", "⏸ থামাও": "⏸ Stop", "তুমি জিতেছো! 🎉": "You win! 🎉", "অন্যজন জিতেছে": "They win", "ড্র হয়েছে": "Draw", "যে কেউ শুরু করো": "Either of you can start", "অন্যজনের চাল": "Their turn", "তোমার চাল": "Your turn", "নতুন রাউন্ড": "New round", "অন্যজনের অপেক্ষা…": "Waiting for them…", "অন্যজন বেছে নিয়েছে, এবার তুমি": "They picked, your turn", "একটা বেছে নাও": "Pick one", "দুজনের পছন্দ মিলেছে! 🎉": "You both picked the same! 🎉", "পছন্দ মেলেনি": "Different picks", "পরের প্রশ্ন": "Next question", "তোমার পছন্দ কোনটা?": "Which do you like?", "টিক-ট্যাক-টো": "Tic-tac-toe", "পাথর-কাগজ-কাঁচি": "Rock paper scissors", "এটা নাকি ওটা": "This or that", "পাথর": "Rock", "কাগজ": "Paper", "কাঁচি": "Scissors", "শুরু করো": "Get started", "পরের জন": "Next", "ব্লক করো": "Block", "↩ রিপ্লাই": "↩ Reply", "পাঠাও": "Send", "ছদ্মনাম": "Nickname", "ময়মনসিংহ": "Mymensingh", "জামালপুর": "Jamalpur", "নেত্রকোনা": "Netrokona", "শেরপুর": "Sherpur", " জেলার": " district", " গ্রুপ": " group"};
 const keys=Object.keys(D).sort((a,b)=>b.length-a.length);
 let lang='bn';try{lang=localStorage.getItem('lang')||'bn'}catch(e){}
-const tr=t=>lang==='bn'?t:keys.reduce((x,k)=>x.split(k).join(D[k]),t);
+const W={"চা": "Tea", "কফি": "Coffee", "পাহাড়": "Hills", "সমুদ্র": "Sea", "বর্ষা": "Monsoon", "শীত": "Winter", "সকাল": "Morning", "রাত": "Night", "বিরিয়ানি": "Biryani", "খিচুড়ি": "Khichuri", "গান": "Music", "সিনেমা": "Movies", "গ্রাম": "Village", "শহর": "City", "ক্রিকেট": "Cricket", "ফুটবল": "Football"};
+const tr=t=>lang==='bn'?t:W[t]?W[t]:keys.reduce((x,k)=>x.split(k).join(D[k]),t);
 function put(o,key,val){o.__s=o.__s||{};let m=o.__s[key];if(!m||val!==m.out)m=o.__s[key]={src:val};m.out=tr(m.src);return m.out}
 const user=n=>{const p=n.parentElement;return !p||p.closest('.quote,.rbar span,.who,#lang,script,style')||(p.closest('.msg')&&!p.closest('button,.ed'))};
 function all(){const w=document.createTreeWalker(document.getElementById('app'),NodeFilter.SHOW_TEXT);let n;
